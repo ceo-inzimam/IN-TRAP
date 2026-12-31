@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IN-TRAP · Panel</title>
+  <style>
+    :root { --bg:#0b0f14; --card:#131a22; --border:#243040; --accent:#3ddc97; --accent2:#ff5c7a; --text:#e6edf3; --muted:#8b949e; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:22px; }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .brand { font-size:22px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .stats { display:flex; gap:10px; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 14px; font-size:12px; }
+    .stat b { display:block; font-size:18px; }
+    .filters { display:flex; gap:8px; margin-bottom:14px; }
+    .filters button { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:7px 14px; border-radius:8px; cursor:pointer; font-size:12px; }
+    .filters button.active { color:var(--bg); background:var(--accent); border-color:var(--accent); font-weight:700; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+    td { max-width:340px; word-break:break-all; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:6px; font-size:10px; font-weight:700; }
+    .correct { background:rgba(61,220,151,.15); color:var(--accent); }
+    .wrong { background:rgba(255,92,122,.15); color:var(--accent2); }
+    .twofa { background:rgba(255,193,7,.15); color:#ffc107; }
+    .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">IN-TRAP · Live Panel</div>
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b>Total</div>
+      <div class="stat"><b id="s-correct">0</b>Correct</div>
+      <div class="stat"><b id="s-wrong">0</b>Wrong</div>
+      <div class="stat"><b id="s-2fa">0</b>2FA</div>
+    </div>
+  </header>
+
+  <div class="filters">
+    <button class="active" data-f="all">All</button>
+    <button data-f="correct">Correct</button>
+    <button data-f="wrong">Wrong</button>
+    <button data-f="2fa_active">2FA Active</button>
+    <button data-f="2fa_correct">2FA Correct</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Time</th><th>Type</th><th>Username</th><th>Password</th><th>Cookies</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const TOKEN = "{{ token }}";
+    let all = [], filter = "all";
+
+    const tagClass = t => t === "correct" ? "correct"
+      : t === "wrong" ? "wrong" : "twofa";
+
+    function render() {
+      const rows = all.filter(e => filter === "all" || e.type === filter).reverse();
+      const tbody = document.getElementById("rows");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No entries yet…</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map(e => `
+          <tr>
+            <td>${e.ts || ""}</td>
+            <td><span class="tag ${tagClass(e.type)}">${e.type}</span></td>
+            <td>${(e.username || "").replace(/</g,"&lt;")}</td>
+            <td>${(e.password || "").replace(/</g,"&lt;")}</td>
+            <td>${(e.cookies || "").replace(/</g,"&lt;")}</td>
+          </tr>`).join("");
+      }
+      document.getElementById("s-total").textContent = all.length;
+      document.getElementById("s-correct").textContent = all.filter(e => e.type === "correct").length;
+      document.getElementById("s-wrong").textContent = all.filter(e => e.type === "wrong").length;
+      document.getElementById("s-2fa").textContent = all.filter(e => e.type && e.type.startsWith("twofa")).length;
+    }
+
+    async function load() {
+      try {
+        const r = await fetch("/panel/data?token=" + TOKEN);
+        all = await r.json();
+        render();
+      } catch (_) {}
+    }
+
+    document.querySelectorAll(".filters button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".filters button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        filter = b.dataset.f;
+        render();
+      };
+    });
+
+    load();
+    setInterval(load, 3000);   // auto-refresh every 3s
+  </script>
+</body>
+</html>
