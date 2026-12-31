@@ -125,20 +125,20 @@ text
 
 ### 1. Update system packages
 
-```bash
+```
 sudo apt update -y
 sudo apt install -y git curl python3 python3-pip python3-venv
+```
 2. Clone the repository
-bash
+```
 git clone https://github.com/ceo-inzimam/IN-TRAP.git
 cd IN-TRAP
+```
 3. Make the launcher executable
-bash
+```
 chmod +x IN-TRAP
-Running the Tool
-bash
 ./IN-TRAP
-
+```
 
 
 
@@ -159,6 +159,6 @@ bash
 
 ---
 
-<sub>© 2025 IN-TRAP · Educational use only · Use responsibly</sub>
+<sub>© 2026 IN-TRAP · Educational use only · Use responsibly</sub>
 
 </div>
